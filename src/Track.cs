@@ -15,13 +15,59 @@ public partial class Track : INotifyPropertyChanged
     public string Stem {get {return Path.GetFileNameWithoutExtension(Name);}}
     public string Format {get; private set;}
     public string Status {get; set;}
+    public string OutputPath {get{return Path.Combine(DirectoryName,Stem+"_16bit44100khz.wav");}}
+    public bool HasOutput {get;private set;}
+    public bool CanSelect {get{return Eligible && !HasOutput;}}
+    public string ConversionState
+    {
+        get
+        {
+            if(HasOutput) return "出力あり";
+            if(converting) return "変換中";
+            if(failure!=null) return "変換失敗";
+            if(Pick) return "選択中";
+            if(Eligible) return "変換可能";
+            return Status;
+        }
+    }
+    public string Hint {get{return failure ?? (HasOutput ? OutputPath : Detail);}}
+    bool converting;
+    string failure;
+    public void StartConversion()
+    {
+        converting=true;
+        failure=null;
+        Notify("ConversionState");
+    }
+    public void RefreshOutput(string error=null)
+    {
+        converting=false;
+        failure=error;
+        HasOutput=Eligible && File.Exists(OutputPath);
+        if(HasOutput || error!=null) Pick=false;
+        Notify("CanSelect");
+        Notify("ConversionState");
+        Notify("Hint");
+    }
     public string Detail {get; set;}
     public bool Eligible {get; private set;}
     public event PropertyChangedEventHandler PropertyChanged;
     string draft;
     bool pick;
     public string Draft {get {return draft;} set {draft=value; Notify("Draft");}}
-    public bool Pick {get {return pick;} set {pick=value; Notify("Pick");}}
+    public bool Pick
+    {
+        get {return pick;}
+        set
+        {
+            if(value && !CanSelect) return;
+            if(value) failure=null;
+            pick=value;
+            Notify("Pick");
+            Notify("ConversionState");
+            Notify("Hint");
+        }
+    }
     void Notify(string property)
     {
         if(PropertyChanged!=null) PropertyChanged(this,new PropertyChangedEventArgs(property));
@@ -30,7 +76,8 @@ public partial class Track : INotifyPropertyChanged
     {
         FilePath=Path.GetFullPath(path);
         draft=Stem;
-        Format=Status="—";
+        Format="—";
+        Status="対象外";
         if(!String.Equals(Path.GetExtension(path),".wav",StringComparison.OrdinalIgnoreCase)) return;
         try
         {
@@ -62,7 +109,9 @@ public partial class Track : INotifyPropertyChanged
                         if(hz==0 || bits==0) break;
                         Format="WAV  "+bits+" bit / "+(hz/1000.0).ToString("0.###")+" kHz";
                         Eligible=bits>16 || hz>44100;
-                        Status=Eligible ? "変換可" : "対象外";
+                        Status=Eligible ? "変換可能" : "変換不要";
+                        if(bits==16 && hz==44100 && Stem.EndsWith("_16bit44100khz",StringComparison.OrdinalIgnoreCase))
+                            Status="変換済み";
                         return;
                     }
                     stream.Position+=size+(size%2);
@@ -125,7 +174,7 @@ public partial class Track : INotifyPropertyChanged
     public string ConvertWave()
     {
         if(!Eligible || (Extension==".wav" && !new Track(FilePath).Eligible)) throw new IOException("変換対象を確認できません。");
-        string dest=Path.Combine(DirectoryName,Stem+"_16bit44100khz.wav");
+        string dest=OutputPath;
         if(File.Exists(dest)) throw new IOException("同名のファイルがあります。 "+dest);
         string temp=Path.Combine(DirectoryName,Guid.NewGuid()+".tmp");
         string exe=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),@"Microsoft\WinGet\Links\ffmpeg.exe");

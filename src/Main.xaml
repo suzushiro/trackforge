@@ -37,28 +37,81 @@
 <Grid>
 <DataGrid Name="List" AutoGenerateColumns="False" CanUserAddRows="False" CanUserDeleteRows="False" CanUserSortColumns="False" CanUserReorderColumns="False" HeadersVisibility="Column" RowHeight="54" Background="Transparent" BorderThickness="0" GridLinesVisibility="Horizontal" HorizontalGridLinesBrush="#2B323D" IsReadOnly="True">
 <DataGrid.Columns>
-<DataGridTemplateColumn Width="50"><DataGridTemplateColumn.Header><CheckBox Name="All" ToolTip="変換対象をすべて選択" Margin="6,0"/></DataGridTemplateColumn.Header><DataGridTemplateColumn.CellTemplate><DataTemplate><CheckBox HorizontalAlignment="Center" IsEnabled="{Binding Eligible}" IsChecked="{Binding Pick,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"/></DataTemplate></DataGridTemplateColumn.CellTemplate></DataGridTemplateColumn>
-<DataGridTemplateColumn Header="ファイル名" Width="1.3*" MinWidth="160"><DataGridTemplateColumn.CellTemplate><DataTemplate><StackPanel ToolTip="{Binding FilePath}"><TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis"/><TextBlock FontSize="11" Foreground="#97A4B6" Text="{Binding DirectoryName}" TextTrimming="CharacterEllipsis"/></StackPanel></DataTemplate></DataGridTemplateColumn.CellTemplate></DataGridTemplateColumn>
-<DataGridTemplateColumn Header="変更後の名前（拡張子なし）" Width="1.3*" MinWidth="185"><DataGridTemplateColumn.CellTemplate><DataTemplate><TextBox Text="{Binding Draft,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}" Padding="7,5" Background="#10151C" Foreground="White" BorderBrush="#404A58" CaretBrush="White"/></DataTemplate></DataGridTemplateColumn.CellTemplate></DataGridTemplateColumn>
-<DataGridTemplateColumn Header="アーティスト名" Width="*" MinWidth="135">
+<DataGridTemplateColumn Header="ファイル名" Width="1.3*" MinWidth="125"><DataGridTemplateColumn.CellTemplate><DataTemplate><StackPanel ToolTip="{Binding FilePath}"><TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis"/><TextBlock FontSize="11" Foreground="#97A4B6" Text="{Binding DirectoryName}" TextTrimming="CharacterEllipsis"/></StackPanel></DataTemplate></DataGridTemplateColumn.CellTemplate></DataGridTemplateColumn>
+<DataGridTemplateColumn Header="変更後の名前" Width="1.3*" MinWidth="138"><DataGridTemplateColumn.CellTemplate><DataTemplate><TextBox Text="{Binding Draft,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}" Padding="7,5" Background="#10151C" Foreground="White" BorderBrush="#404A58" CaretBrush="White"/></DataTemplate></DataGridTemplateColumn.CellTemplate></DataGridTemplateColumn>
+<DataGridTemplateColumn Header="アーティスト名" Width="*" MinWidth="90">
  <DataGridTemplateColumn.CellTemplate><DataTemplate>
   <TextBox Text="{Binding Artist,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding Editable}" Padding="7,5" Background="#10151C" Foreground="White" BorderBrush="#404A58" CaretBrush="White"/>
  </DataTemplate></DataGridTemplateColumn.CellTemplate>
 </DataGridTemplateColumn>
-<DataGridTemplateColumn Header="曲名" Width="*" MinWidth="135">
+<DataGridTemplateColumn Header="曲名" Width="*" MinWidth="90">
  <DataGridTemplateColumn.CellTemplate><DataTemplate>
   <TextBox Text="{Binding Title,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding Editable}" Padding="7,5" Background="#10151C" Foreground="White" BorderBrush="#404A58" CaretBrush="White"/>
  </DataTemplate></DataGridTemplateColumn.CellTemplate>
 </DataGridTemplateColumn>
-<DataGridTemplateColumn Header="アルバム名" Width="*" MinWidth="135">
+<DataGridTemplateColumn Header="アルバム名" Width="*" MinWidth="90">
  <DataGridTemplateColumn.CellTemplate><DataTemplate>
   <TextBox Text="{Binding Album,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding Editable}" Padding="7,5" Background="#10151C" Foreground="White" BorderBrush="#404A58" CaretBrush="White"/>
  </DataTemplate></DataGridTemplateColumn.CellTemplate>
 </DataGridTemplateColumn>
-<DataGridTextColumn Header="形式" Binding="{Binding Format}" Width="185"/>
-<DataGridTemplateColumn Header="状態" Width="110"><DataGridTemplateColumn.CellTemplate><DataTemplate>
-<TextBlock Foreground="#A8B6C9" Text="{Binding Status}" VerticalAlignment="Center" ToolTip="{Binding Detail}"/>
-</DataTemplate></DataGridTemplateColumn.CellTemplate></DataGridTemplateColumn>
+<DataGridTextColumn Header="形式" Binding="{Binding Format}" Width="178"/>
+<DataGridTemplateColumn Width="158" MinWidth="158">
+ <DataGridTemplateColumn.Header>
+  <StackPanel Orientation="Horizontal" Margin="10,0,0,0">
+   <CheckBox Name="All" VerticalAlignment="Center" Margin="0,0,12,0" ToolTip="変換可能な曲をすべて選択・解除"/>
+   <TextBlock Text="WAV 変換"/>
+  </StackPanel>
+ </DataGridTemplateColumn.Header>
+ <DataGridTemplateColumn.CellTemplate>
+  <DataTemplate>
+   <Border x:Name="Badge" CornerRadius="6" Padding="10,7" Background="#252E3A" ToolTip="{Binding Hint}" TextElement.Foreground="#BDC9D8">
+    <Grid>
+     <TextBlock x:Name="Label" Text="{Binding ConversionState}" HorizontalAlignment="Center" FontSize="13" FontWeight="SemiBold"/>
+     <CheckBox x:Name="Choice" Visibility="Collapsed" VerticalContentAlignment="Center" Cursor="Hand"
+               Foreground="{Binding ElementName=Label,Path=Foreground}" IsChecked="{Binding Pick,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}">
+      <TextBlock Text="{Binding ConversionState}" Margin="9,0,0,0" FontSize="13" FontWeight="SemiBold"/>
+     </CheckBox>
+    </Grid>
+   </Border>
+   <DataTemplate.Triggers>
+    <DataTrigger Binding="{Binding CanSelect}" Value="True">
+     <Setter TargetName="Choice" Property="Visibility" Value="Visible"/>
+     <Setter TargetName="Label" Property="Visibility" Value="Collapsed"/>
+     <Setter TargetName="Badge" Property="Background" Value="#203952"/>
+     <Setter TargetName="Label" Property="Foreground" Value="#99D2FF"/>
+    </DataTrigger>
+    <DataTrigger Binding="{Binding Pick}" Value="True">
+     <Setter TargetName="Badge" Property="Background" Value="#62E5C0"/>
+     <Setter TargetName="Label" Property="Foreground" Value="#09211F"/>
+    </DataTrigger>
+    <DataTrigger Binding="{Binding ConversionState}" Value="変換中">
+     <Setter TargetName="Badge" Property="Background" Value="#FFE09B"/>
+     <Setter TargetName="Label" Property="Foreground" Value="#493000"/>
+    </DataTrigger>
+    <DataTrigger Binding="{Binding ConversionState}" Value="変換済み">
+     <Setter TargetName="Badge" Property="Background" Value="#193D35"/>
+     <Setter TargetName="Label" Property="Foreground" Value="#75EDC4"/>
+     <Setter TargetName="Label" Property="Text" Value="✓  変換済み"/>
+    </DataTrigger>
+    <DataTrigger Binding="{Binding ConversionState}" Value="出力あり">
+     <Setter TargetName="Badge" Property="Background" Value="#193D35"/>
+     <Setter TargetName="Label" Property="Foreground" Value="#75EDC4"/>
+     <Setter TargetName="Label" Property="Text" Value="✓  出力あり"/>
+    </DataTrigger>
+    <DataTrigger Binding="{Binding ConversionState}" Value="変換失敗">
+     <Setter TargetName="Badge" Property="Background" Value="#512831"/>
+     <Setter TargetName="Label" Property="Foreground" Value="#FFB3B9"/>
+    </DataTrigger>
+    <DataTrigger Binding="{Binding ConversionState}" Value="読込失敗">
+     <Setter TargetName="Label" Property="Foreground" Value="#FFB3B9"/>
+    </DataTrigger>
+    <DataTrigger Binding="{Binding ConversionState}" Value="タグ読込失敗">
+     <Setter TargetName="Label" Property="Foreground" Value="#FFB3B9"/>
+    </DataTrigger>
+   </DataTemplate.Triggers>
+  </DataTemplate>
+ </DataGridTemplateColumn.CellTemplate>
+</DataGridTemplateColumn>
 </DataGrid.Columns></DataGrid>
 <StackPanel Name="Empty" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False" Margin="0,35,0,0">
 <Border Width="74" Height="74" CornerRadius="22" Background="#203C39"><TextBlock FontFamily="Segoe MDL2 Assets" Foreground="#62E5C0" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="34">&#xE8B7;</TextBlock></Border>
@@ -72,5 +125,5 @@
 <Button Name="Apply" DockPanel.Dock="Right" Margin="0,0,10,0"/>
 <StackPanel><TextBlock FontWeight="SemiBold">変換先   WAV  ·  16 bit / 44.1 kHz</TextBlock><TextBlock Foreground="#A8B5C6" FontSize="12">元ファイルと同じ場所に _16bit44100khz.wav を保存</TextBlock></StackPanel>
 </DockPanel>
-<TextBlock Grid.Row="4" Name="Info" Foreground="#A9B6C9" TextTrimming="CharacterEllipsis" Text="変換する曲にチェックを入れてください。FLAC・AAC・M4A と、16 bit または 44.1 kHz を超える WAV が対象です。"/>
+<TextBlock Grid.Row="4" Name="Info" Foreground="#A9B6C9" TextTrimming="CharacterEllipsis" Text="右端の「WAV 変換」で曲を選択してください。FLAC・AAC・M4A と、16 bit または 44.1 kHz を超える WAV が対象です。"/>
 </Grid></Window>

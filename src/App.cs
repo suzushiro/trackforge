@@ -38,7 +38,7 @@ public class TrackForge
         window.Width=Math.Min(window.Width,SystemParameters.WorkArea.Width);
         window.Height=Math.Min(window.Height,SystemParameters.WorkArea.Height);
         grid=Find<DataGrid>("List");
-        all=(CheckBox)grid.Columns[0].Header;
+        all=(CheckBox)((StackPanel)grid.Columns.Last().Header).Children[0];
         files=Find<Button>("Files");
         folder=Find<Button>("Folder");
         clear=Find<Button>("Clear");
@@ -63,7 +63,7 @@ public class TrackForge
         window.Closing+=(s,e)=>{e.Cancel=busy;};
         all.Click+=delegate {
             selecting=true;
-            foreach(var row in rows.Where(t=>t.Eligible)) row.Pick=all.IsChecked==true;
+            foreach(var row in rows.Where(t=>t.CanSelect)) row.Pick=all.IsChecked==true;
             selecting=false;
             Update();
         };
@@ -78,6 +78,9 @@ public class TrackForge
             var edits=rows.Where(t=>t.Draft!=t.Stem).ToList();
             try {
                 Track.Rename(edits);
+                selecting=true;
+                foreach(var row in rows) row.RefreshOutput();
+                selecting=false;
                 paths=new HashSet<string>(rows.Select(t=>t.FilePath),StringComparer.OrdinalIgnoreCase);
                 grid.Items.Refresh();
                 info.Text=edits.Count+" 件の名前を変更しました。";
@@ -99,11 +102,11 @@ public class TrackForge
     }
     void Update()
     {
-        int candidates=rows.Count(t=>t.Eligible);
+        int candidates=rows.Count(t=>t.CanSelect);
         int picked=rows.Count(t=>t.Pick);
         int changed=rows.Count(t=>t.Draft!=t.Stem);
-        count.Text=rows.Count+" 件     /     変換対象 "+candidates+" 件";
-        all.IsEnabled=candidates>0;
+        count.Text=rows.Count+" 件     /     変換可能 "+candidates+" 件     /     選択中 "+picked+" 件";
+        all.Visibility=candidates>0 ? Visibility.Visible : Visibility.Collapsed;
         all.IsChecked=candidates>0 && candidates==picked;
         clear.IsEnabled=rows.Count>0;
         apply.Content="名前の変更を適用  ("+changed+")";
@@ -111,14 +114,14 @@ public class TrackForge
         int dirty=rows.Count(t=>t.Dirty);
         save.Content="タグを保存  ("+dirty+")";
         save.IsEnabled=dirty>0;
-        batch.Content="変換  ("+picked+")";
+        batch.Content="WAV に変換  ("+picked+")";
         batch.IsEnabled=picked>0;
         Find<StackPanel>("Empty").Visibility=rows.Count==0 ? Visibility.Visible : Visibility.Collapsed;
     }
     void Add(Track row)
     {
         if(!paths.Add(row.FilePath)) return;
-        row.PropertyChanged+=delegate {if(!selecting) Update();};
+        row.PropertyChanged+=delegate {if(!selecting && !busy) Update();};
         rows.Add(row);
     }
     void Lock(bool value)
@@ -157,6 +160,7 @@ public class TrackForge
         await Task.Run(()=>{
             foreach(var item in items) Scan(item,result,errors);
             Track.Tags(result,false,errors);
+            foreach(var row in result) row.RefreshOutput();
         });
         foreach(var row in result) Add(row);
         Report((rows.Count-before)+" 件追加しました。名前とタグはそれぞれのボタンで確定します。変換には保存済みの内容を使います。",errors);
@@ -170,13 +174,15 @@ public class TrackForge
         foreach(var row in items)
         {
             info.Text="変換中  "+(++index)+" / "+items.Count+"    "+row.Name;
+            row.StartConversion();
             try {
                 string output=await Task.Run(()=>row.ConvertWave());
                 outputs.Add(new Track(output){Status="変換済み"});
-                selecting=true;
-                row.Pick=false;
-                selecting=false;
-            } catch(Exception ex){errors.Add(row.Name+"  "+ex.Message);}
+                row.RefreshOutput();
+            } catch(Exception ex){
+                row.RefreshOutput(ex.Message);
+                errors.Add(row.Name+"  "+ex.Message);
+            }
         }
         info.Text="一覧を更新中…";
         await Task.Run(()=>Track.Tags(outputs,false,errors));
